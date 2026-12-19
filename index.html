@@ -1,0 +1,851 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Közmű &amp; Elszámolás</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --text: #18202c;
+      --muted: #5c6778;
+      --line: #dce3ec;
+      --accent: #1d63ed;
+      --accent-soft: #eaf1fe;
+      --ok: #157347;
+      --ok-bg: #e9f7ef;
+      --warn: #8a5300;
+      --warn-bg: #fff6e5;
+      --danger: #b42318;
+      --danger-bg: #fef2f2;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: var(--card);
+      border-bottom: 1px solid var(--line);
+      padding: 12px 14px;
+    }
+    .top-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      max-width: 1160px;
+      margin: 0 auto;
+    }
+    h1 { font-size: 18px; margin: 0; }
+    h2 { font-size: 16px; margin: 0 0 10px; }
+    h3 { font-size: 14px; margin: 14px 0 8px; }
+    .sub { font-size: 12px; color: var(--muted); }
+    .actions { display: flex; flex-wrap: wrap; gap: 6px; }
+    button {
+      border: 1px solid var(--line);
+      background: var(--card);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 8px 11px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+    button.danger { color: var(--danger); border-color: #f3c6c2; background: #fff; }
+    button.active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+    .tabs {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      max-width: 1160px;
+      margin: 10px auto 0;
+      padding-bottom: 2px;
+    }
+    .tab { flex: 0 0 auto; white-space: nowrap; }
+    main { max-width: 1160px; margin: 14px auto 56px; padding: 0 14px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 10px;
+    }
+    label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+    input, select, textarea {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      font-size: 14px;
+      background: #fff;
+      color: var(--text);
+    }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td {
+      border-bottom: 1px solid var(--line);
+      padding: 8px 6px;
+      text-align: left;
+      vertical-align: middle;
+      white-space: nowrap;
+    }
+    th { color: var(--muted); font-size: 12px; }
+    details {
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 8px 12px;
+      margin-bottom: 8px;
+      background: #fafbfd;
+    }
+    summary { font-weight: 700; cursor: pointer; }
+    .notice {
+      background: var(--warn-bg);
+      color: var(--warn);
+      border: 1px solid #f5d38a;
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 13px;
+      margin-bottom: 12px;
+    }
+    .error-banner {
+      background: var(--danger-bg);
+      color: var(--danger);
+      border: 1px solid #f3c6c2;
+    }
+    .badge-ok {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--ok-bg);
+      color: var(--ok);
+      font-weight: 700;
+      font-size: 12px;
+    }
+    .badge-no {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--danger-bg);
+      color: var(--danger);
+      font-weight: 700;
+      font-size: 12px;
+    }
+    .muted { color: var(--muted); font-size: 12px; }
+    .row-actions { display: flex; gap: 6px; }
+    .month-summary {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 12px;
+      color: var(--muted);
+      margin: 6px 0 10px;
+    }
+    .toggle-btn {
+      min-width: 64px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="top-row">
+      <div>
+        <h1>Közmű &amp; Elszámolás</h1>
+        <div class="sub">14 mérőóra • Éves/havi bontás • Helyi mentés + JSON/CSV</div>
+      </div>
+      <div class="actions">
+        <button id="btnExportJson" type="button">JSON mentés</button>
+        <button id="btnImportJson" type="button">JSON betöltés</button>
+        <button id="btnExportCsv" type="button">CSV export</button>
+      </div>
+    </div>
+    <nav class="tabs" aria-label="Fő nézetek">
+      <button class="tab active" data-tab="readings" type="button">2. Óraállások</button>
+      <button class="tab" data-tab="settlement" type="button">3. Elszámolás &amp; Befizetések</button>
+      <button class="tab" data-tab="meters" type="button">1. Mérőórák (14)</button>
+      <button class="tab" data-tab="settings" type="button">4. Beállítások &amp; Bot</button>
+    </nav>
+  </header>
+
+  <main>
+    <div id="reminderBanner" class="notice" style="display:none;"></div>
+    <div id="errorBanner" class="notice error-banner" style="display:none;"></div>
+
+    <section id="view-readings" class="card"></section>
+    <section id="view-settlement" class="card" style="display:none;"></section>
+    <section id="view-meters" class="card" style="display:none;"></section>
+    <section id="view-settings" class="card" style="display:none;"></section>
+  </main>
+
+  <input id="jsonFileInput" type="file" accept=".json,application/json" style="display:none;" />
+
+  <script>
+    const STORAGE_KEY = "kozuzem_v2_state";
+    const UNITS = ["Főmérő", "1-es lakás", "2-es lakás", "3-as lakás"];
+    const APARTMENTS = ["1-es lakás", "2-es lakás", "3-as lakás"];
+    const METER_TYPES = [
+      "Villany Nappali",
+      "Villany Visszatermelés",
+      "Villany Éjszakai",
+      "Víz",
+      "Gáz"
+    ];
+
+    const DEFAULT_METERS = [
+      { id: "m1", name: "Villany Nappali Főmérő - Fogyasztás (1.8.0)", type: "Villany Nappali", unit: "Főmérő" },
+      { id: "m2", name: "Villany Nappali Főmérő - Visszatermelés (2.8.0)", type: "Villany Visszatermelés", unit: "Főmérő" },
+      { id: "m3", name: "Villany Éjszakai Főmérő", type: "Villany Éjszakai", unit: "Főmérő" },
+      { id: "m4", name: "Villany 1-es lakás - Nappali", type: "Villany Nappali", unit: "1-es lakás" },
+      { id: "m5", name: "Villany 1-es lakás - Éjszakai", type: "Villany Éjszakai", unit: "1-es lakás" },
+      { id: "m6", name: "Villany 2-es lakás - Nappali", type: "Villany Nappali", unit: "2-es lakás" },
+      { id: "m7", name: "Villany 2-es lakás - Éjszakai", type: "Villany Éjszakai", unit: "2-es lakás" },
+      { id: "m8", name: "Villany 3-as lakás - Nappali", type: "Villany Nappali", unit: "3-es lakás" },
+      { id: "m9", name: "Villany 3-as lakás - Éjszakai", type: "Villany Éjszakai", unit: "3-es lakás" },
+      { id: "m10", name: "Víz Főmérő", type: "Víz", unit: "Főmérő" },
+      { id: "m11", name: "Víz 1-es lakás", type: "Víz", unit: "1-es lakás" },
+      { id: "m12", name: "Víz 2-es lakás", type: "Víz", unit: "2-es lakás" },
+      { id: "m13", name: "Víz 3-as lakás", type: "Víz", unit: "3-es lakás" },
+      { id: "m14", name: "Gáz Főmérő", type: "Gáz", unit: "Főmérő" }
+    ];
+
+    function todayStr() {
+      const d = new Date();
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, "0");
+      const day = String(d.getDate()).padStart(2, "0");
+      return `${y}-${m}-${day}`;
+    }
+
+    function yearFromDate(dateStr) {
+      return (dateStr || "").slice(0, 4);
+    }
+
+    function monthFromDate(dateStr) {
+      return (dateStr || "").slice(0, 7);
+    }
+
+    function defaultState() {
+      return {
+        meters: DEFAULT_METERS.map((m) => ({ ...m })),
+        readings: [],
+        settlements: [],
+        settings: {
+          reminderDay: 25,
+          botEnabled: false,
+          botToken: "",
+          botChatId: "",
+          webhookUrl: "",
+          lastNotifiedYm: ""
+        }
+      };
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return defaultState();
+        const parsed = JSON.parse(raw);
+        const def = defaultState();
+        return {
+          meters: Array.isArray(parsed.meters) && parsed.meters.length ? parsed.meters : def.meters,
+          readings: Array.isArray(parsed.readings) ? parsed.readings : [],
+          settlements: Array.isArray(parsed.settlements) ? parsed.settlements : [],
+          settings: { ...def.settings, ...(parsed.settings || {}) }
+        };
+      } catch (e) {
+        showError("Helyi tárhely olvasási hiba: " + e.message);
+        return defaultState();
+      }
+    }
+
+    let state = loadState();
+    let activeTab = "readings";
+
+    function showError(msg) {
+      const el = document.getElementById("errorBanner");
+      el.style.display = "block";
+      el.textContent = msg;
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        renderReminderBanner();
+      } catch (e) {
+        showError("Mentési hiba (localStorage): " + e.message);
+      }
+    }
+
+    function renderReminderBanner() {
+      const el = document.getElementById("reminderBanner");
+      const now = new Date();
+      const ym = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+      const day = now.getDate();
+      const targetDay = Math.min(31, Math.max(1, Number(state.settings.reminderDay) || 25));
+      const hasCurrent = state.readings.some((r) => monthFromDate(r.date) === ym);
+
+      if (!hasCurrent) {
+        const overdue = day >= targetDay ? ` (esedékes volt a hónap ${targetDay}. napján)` : ` (esedékes: ${targetDay}.)`;
+        el.style.display = "block";
+        el.textContent = `Figyelmeztetés: ${ym} hónapban még nem történt óraállás-rögzítés${overdue}.`;
+      } else {
+        el.style.display = "none";
+      }
+    }
+
+    function computeReadingsWithDelta() {
+      const sorted = [...state.readings].sort((a, b) =>
+        a.date.localeCompare(b.date) || String(a.id).localeCompare(String(b.id))
+      );
+      const lastByMeter = {};
+      const mapById = {};
+      for (const r of sorted) {
+        const prev = lastByMeter[r.meterId];
+        const delta = prev !== undefined ? Number(r.value) - Number(prev) : null;
+        lastByMeter[r.meterId] = Number(r.value);
+        mapById[r.id] = { ...r, prev, delta };
+      }
+      return mapById;
+    }
+
+    function renderMetersView() {
+      const el = document.getElementById("view-meters");
+      const rows = state.meters.map((m, i) => `
+        <tr>
+          <td>${i + 1}</td>
+          <td><strong>${escapeHtml(m.name)}</strong></td>
+          <td>${escapeHtml(m.type)}</td>
+          <td>${escapeHtml(m.unit)}</td>
+        </tr>
+      `).join("");
+
+      el.innerHTML = `
+        <h2>1. Mérőórák tábla (14 előre rögzített mérőóra)</h2>
+        <p class="muted">Az Óraállások nézet ehhez a táblához kapcsolódik.</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>#</th><th>Óra neve</th><th>Közmű típusa</th><th>Egység</th></tr>
+            </thead>
+            <tbody>${rows}</tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    function renderReadingsView() {
+      const el = document.getElementById("view-readings");
+      const meterMap = Object.fromEntries(state.meters.map((m) => [m.id, m]));
+      const computedMap = computeReadingsWithDelta();
+
+      const meterOptions = state.meters.map((m) =>
+        `<option value="${escapeAttr(m.id)}">${escapeHtml(m.unit)} – ${escapeHtml(m.name)}</option>`
+      ).join("");
+
+      el.innerHTML = `
+        <h2>2. Óraállások rögzítése (kézi, fotó nélkül)</h2>
+        <form id="readingForm" class="grid" style="margin-bottom:14px;">
+          <div>
+            <label for="rdDate">Leolvasás dátuma</label>
+            <input id="rdDate" type="date" value="${todayStr()}" required />
+          </div>
+          <div>
+            <label for="rdMeter">Mérőóra kiválasztása</label>
+            <select id="rdMeter">${meterOptions}</select>
+          </div>
+          <div>
+            <label for="rdValue">Jelenlegi óraállás</label>
+            <input id="rdValue" type="number" step="any" required placeholder="pl. 12345.6" />
+          </div>
+          <div>
+            <label for="rdNote">Megjegyzés</label>
+            <input id="rdNote" type="text" placeholder="opcionális" />
+          </div>
+          <div style="grid-column: 1 / -1;">
+            <button type="submit" class="primary">Óraállás mentése</button>
+          </div>
+        </form>
+
+        <h2>Óraállások nézet (Év → Hónap → Egység)</h2>
+        <div id="readingsTree"></div>
+      `;
+
+      document.getElementById("readingForm").addEventListener("submit", (ev) => {
+        ev.preventDefault();
+        const date = document.getElementById("rdDate").value;
+        const meterId = document.getElementById("rdMeter").value;
+        const value = Number(document.getElementById("rdValue").value);
+        const note = document.getElementById("rdNote").value.trim();
+        if (!date || Number.isNaN(value)) return;
+        state.readings.push({
+          id: "r_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+          date,
+          meterId,
+          value,
+          note
+        });
+        saveState();
+        renderReadingsView();
+      });
+
+      const treeEl = document.getElementById("readingsTree");
+      const allRows = Object.values(computedMap).sort((a, b) => b.date.localeCompare(a.date));
+      if (!allRows.length) {
+        treeEl.innerHTML = `<p class="muted">Még nincs rögzített óraállás.</p>`;
+        return;
+      }
+
+      const grouped = {};
+      for (const r of allRows) {
+        const y = yearFromDate(r.date) || "Ismeretlen";
+        const m = monthFromDate(r.date) || "Ismeretlen";
+        const meter = meterMap[r.meterId] || { name: r.meterId, type: "-", unit: "Főmérő" };
+        grouped[y] ??= {};
+        grouped[y][m] ??= {};
+        grouped[y][m][meter.unit] ??= [];
+        grouped[y][m][meter.unit].push({ ...r, meter });
+      }
+
+      let html = "";
+      const years = Object.keys(grouped).sort((a, b) => b.localeCompare(a));
+      for (const y of years) {
+        html += `<details open><summary>${escapeHtml(y)}</summary>`;
+        const months = Object.keys(grouped[y]).sort((a, b) => b.localeCompare(a));
+        for (const m of months) {
+          html += `<details open><summary>${escapeHtml(m)}</summary>`;
+          for (const unit of UNITS) {
+            const items = grouped[y][m][unit];
+            if (!items || !items.length) continue;
+            const totalDelta = items.reduce((acc, it) => acc + (typeof it.delta === "number" ? it.delta : 0), 0);
+            html += `
+              <details open>
+                <summary>${escapeHtml(unit)} (${items.length} bejegyzés • Össz. változás: ${totalDelta.toFixed(2)})</summary>
+                <div class="table-wrap">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Dátum</th><th>Év</th><th>Hónap</th><th>Mérőóra</th>
+                        <th>Állás</th><th>Fogyasztás / Termelés</th><th>Megjegyzés</th><th></th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      ${items.map((it) => `
+                        <tr>
+                          <td>${escapeHtml(it.date)}</td>
+                          <td>${escapeHtml(yearFromDate(it.date))}</td>
+                          <td>${escapeHtml(monthFromDate(it.date))}</td>
+                          <td>${escapeHtml(it.meter.name)}</td>
+                          <td>${it.value}</td>
+                          <td>${it.delta === null ? "—" : it.delta.toFixed(2)}</td>
+                          <td>${escapeHtml(it.note || "")}</td>
+                          <td><button type="button" class="danger" onclick="deleteReading('${escapeAttr(it.id)}')">Törlés</button></td>
+                        </tr>
+                      `).join("")}
+                    </tbody>
+                  </table>
+                </div>
+              </details>
+            `;
+          }
+          html += `</details>`;
+        }
+        html += `</details>`;
+      }
+      treeEl.innerHTML = html;
+    }
+
+    function deleteReading(id) {
+      if (!confirm("Törlöd ezt az óraállást?")) return;
+      state.readings = state.readings.filter((r) => r.id !== id);
+      saveState();
+      renderReadingsView();
+    }
+
+    function renderSettlementView() {
+      const el = document.getElementById("view-settlement");
+      el.innerHTML = `
+        <h2>3. Elszámolás és Befizetések rögzítése</h2>
+        <form id="settlementForm" class="grid" style="margin-bottom:14px;">
+          <div>
+            <label for="stDate">Elszámolás dátuma</label>
+            <input id="stDate" type="date" value="${todayStr()}" required />
+          </div>
+          <div>
+            <label for="stApt">Lakás</label>
+            <select id="stApt">
+              ${APARTMENTS.map((a) => `<option value="${escapeAttr(a)}">${escapeHtml(a)}</option>`).join("")}
+            </select>
+          </div>
+          <div>
+            <label for="stAmount">Fizetendő összeg (Ft)</label>
+            <input id="stAmount" type="number" min="0" step="1" required placeholder="pl. 35000" />
+          </div>
+          <div>
+            <label for="stPaid">Befizetve</label>
+            <select id="stPaid">
+              <option value="false">Nem</option>
+              <option value="true">Igen</option>
+            </select>
+          </div>
+          <div>
+            <label for="stPaidDate">Befizetés dátuma</label>
+            <input id="stPaidDate" type="date" />
+          </div>
+          <div>
+            <label for="stNote">Megjegyzés</label>
+            <input id="stNote" type="text" placeholder="opcionális" />
+          </div>
+          <div style="grid-column: 1 / -1;">
+            <button type="submit" class="primary">Elszámolás mentése</button>
+          </div>
+        </form>
+
+        <h2>Elszámolás és Befizetések nézet (Év → Hónap)</h2>
+        <div id="settlementTree"></div>
+      `;
+
+      document.getElementById("settlementForm").addEventListener("submit", (ev) => {
+        ev.preventDefault();
+        const date = document.getElementById("stDate").value;
+        const apartment = document.getElementById("stApt").value;
+        const amount = Number(document.getElementById("stAmount").value) || 0;
+        const paid = document.getElementById("stPaid").value === "true";
+        const paidDate = document.getElementById("stPaidDate").value || (paid ? todayStr() : "");
+        const note = document.getElementById("stNote").value.trim();
+
+        state.settlements.push({
+          id: "s_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+          date,
+          apartment,
+          amount,
+          paid,
+          paidDate,
+          note
+        });
+        saveState();
+        renderSettlementView();
+      });
+
+      const treeEl = document.getElementById("settlementTree");
+      if (!state.settlements.length) {
+        treeEl.innerHTML = `<p class="muted">Még nincs rögzített elszámolás.</p>`;
+        return;
+      }
+
+      const grouped = {};
+      for (const s of [...state.settlements].sort((a, b) => b.date.localeCompare(a.date))) {
+        const y = yearFromDate(s.date) || "Ismeretlen";
+        const m = monthFromDate(s.date) || "Ismeretlen";
+        grouped[y] ??= {};
+        grouped[y][m] ??= [];
+        grouped[y][m].push(s);
+      }
+
+      let html = "";
+      for (const y of Object.keys(grouped).sort((a, b) => b.localeCompare(a))) {
+        html += `<details open><summary>${escapeHtml(y)}</summary>`;
+        for (const m of Object.keys(grouped[y]).sort((a, b) => b.localeCompare(a))) {
+          const items = grouped[y][m];
+          const totalDue = items.reduce((acc, it) => acc + Number(it.amount || 0), 0);
+          const totalPaid = items.reduce((acc, it) => acc + (it.paid ? Number(it.amount || 0) : 0), 0);
+          html += `
+            <details open>
+              <summary>${escapeHtml(m)} — Összesített befizetés: ${totalPaid.toLocaleString("hu-HU")} Ft / ${totalDue.toLocaleString("hu-HU")} Ft</summary>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Dátum</th><th>Év</th><th>Hónap</th><th>Lakás</th>
+                      <th>Fizetendő</th><th>Befizetve</th><th>Befizetés dátuma</th><th>Megjegyzés</th><th></th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    ${items.map((it) => `
+                      <tr>
+                        <td>${escapeHtml(it.date)}</td>
+                        <td>${escapeHtml(yearFromDate(it.date))}</td>
+                        <td>${escapeHtml(monthFromDate(it.date))}</td>
+                        <td>${escapeHtml(it.apartment)}</td>
+                        <td>${Number(it.amount).toLocaleString("hu-HU")} Ft</td>
+                        <td>
+                          <button type="button" class="toggle-btn" onclick="togglePaid('${escapeAttr(it.id)}')">
+                            <span class="${it.paid ? "badge-ok" : "badge-no"}">${it.paid ? "Igen" : "Nem"}</span>
+                          </button>
+                        </td>
+                        <td>${escapeHtml(it.paidDate || "—")}</td>
+                        <td>${escapeHtml(it.note || "")}</td>
+                        <td><button type="button" class="danger" onclick="deleteSettlement('${escapeAttr(it.id)}')">Törlés</button></td>
+                      </tr>
+                    `).join("")}
+                  </tbody>
+                </table>
+              </div>
+            </details>
+          `;
+        }
+        html += `</details>`;
+      }
+      treeEl.innerHTML = html;
+    }
+
+    function togglePaid(id) {
+      const item = state.settlements.find((s) => s.id === id);
+      if (!item) return;
+      item.paid = !item.paid;
+      if (item.paid && !item.paidDate) item.paidDate = todayStr();
+      saveState();
+      renderSettlementView();
+    }
+
+    function deleteSettlement(id) {
+      if (!confirm("Törlöd ezt az elszámolási sort?")) return;
+      state.settlements = state.settlements.filter((s) => s.id !== id);
+      saveState();
+      renderSettlementView();
+    }
+
+    function renderSettingsView() {
+      const el = document.getElementById("view-settings");
+      const s = state.settings;
+      el.innerHTML = `
+        <h2>4. Beállítások és havi Bot értesítés</h2>
+        <p class="muted">
+          A GitHub Pages statikus tárhelyen háttér-Bot magától nem fut; itt beállíthatod a havi leolvasási napot (1–31),
+          a helyi/böngészős értesítést, egy Telegram Bot vagy Webhook tesztküldését, valamint .ics naptár-emlékeztető letöltését.
+        </p>
+        <form id="settingsForm" class="grid">
+          <div>
+            <label for="setReminderDay">Havi leolvasás napja (1–31)</label>
+            <input id="setReminderDay" type="number" min="1" max="31" value="${Number(s.reminderDay) || 25}" required />
+          </div>
+          <div>
+            <label for="setBotEnabled">Értesítő engedélyezve</label>
+            <select id="setBotEnabled">
+              <option value="false" ${!s.botEnabled ? "selected" : ""}>Nem</option>
+              <option value="true" ${s.botEnabled ? "selected" : ""}>Igen</option>
+            </select>
+          </div>
+          <div>
+            <label for="setWebhook">Webhook URL (opcionális)</label>
+            <input id="setWebhook" type="url" value="${escapeAttr(s.webhookUrl || "")}" placeholder="https://..." />
+          </div>
+          <div>
+            <label for="setBotToken">Telegram Bot Token (opcionális)</label>
+            <input id="setBotToken" type="password" value="${escapeAttr(s.botToken || "")}" placeholder="123456:ABC..." />
+          </div>
+          <div>
+            <label for="setBotChatId">Telegram Chat ID (opcionális)</label>
+            <input id="setBotChatId" type="text" value="${escapeAttr(s.botChatId || "")}" placeholder="pl. 123456789" />
+          </div>
+          <div style="grid-column: 1 / -1;" class="actions">
+            <button type="submit" class="primary">Beállítások mentése</button>
+            <button type="button" id="btnTestNotify">Értesítés tesztelése most</button>
+            <button type="button" id="btnDownloadIcs">Havi .ics naptár letöltése</button>
+          </div>
+        </form>
+      `;
+
+      document.getElementById("settingsForm").addEventListener("submit", (ev) => {
+        ev.preventDefault();
+        state.settings.reminderDay = Math.min(31, Math.max(1, Number(document.getElementById("setReminderDay").value) || 25));
+        state.settings.botEnabled = document.getElementById("setBotEnabled").value === "true";
+        state.settings.webhookUrl = document.getElementById("setWebhook").value.trim();
+        state.settings.botToken = document.getElementById("setBotToken").value.trim();
+        state.settings.botChatId = document.getElementById("setBotChatId").value.trim();
+        saveState();
+        alert("Beállítások elmentve.");
+      });
+
+      document.getElementById("btnTestNotify").addEventListener("click", triggerMonthlyNotification);
+      document.getElementById("btnDownloadIcs").addEventListener("click", downloadMonthlyIcs);
+    }
+
+    async function triggerMonthlyNotification() {
+      const now = new Date();
+      const ym = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+      const msg = `Közmű emlékeztető (${ym}): ellenőrizd a 14 mérőóra állását és a havi elszámolást.`;
+
+      if ("Notification" in window) {
+        if (Notification.permission === "default") await Notification.requestPermission();
+        if (Notification.permission === "granted") new Notification("Közmű & Elszámolás", { body: msg });
+      }
+
+      if (state.settings.webhookUrl) {
+        try {
+          await fetch(state.settings.webhookUrl, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ text: msg, ym })
+          });
+        } catch (e) {
+          showError("Webhook küldési hiba: " + e.message);
+        }
+      }
+
+      if (state.settings.botToken && state.settings.botChatId) {
+        try {
+          const url = `https://api.telegram.org/bot${encodeURIComponent(state.settings.botToken)}/sendMessage`;
+          await fetch(url, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ chat_id: state.settings.botChatId, text: msg })
+          });
+        } catch (e) {
+          showError("Telegram Bot hiba: " + e.message);
+        }
+      }
+
+      state.settings.lastNotifiedYm = ym;
+      saveState();
+      alert("Értesítési próba lefutott.");
+    }
+
+    function downloadMonthlyIcs() {
+      const day = Math.min(28, Math.max(1, Number(state.settings.reminderDay) || 25));
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, "0");
+      const d = String(day).padStart(2, "0");
+      const ics = [
+        "BEGIN:VCALENDAR",
+        "VERSION:2.0",
+        "PRODID:-//Kozuzem App//HU",
+        "BEGIN:VEVENT",
+        `UID:kozuzem-${y}${m}${d}@local`,
+        `DTSTAMP:${y}${m}${d}T080000Z`,
+        `DTSTART:${y}${m}${d}T080000Z`,
+        "RRULE:FREQ=MONTHLY;BYMONTHDAY=" + day,
+        "SUMMARY:Havi közüzemi óraállás leolvasás (14 mérőóra)",
+        "END:VEVENT",
+        "END:VCALENDAR"
+      ].join("\r\n");
+
+      const blob = new Blob([ics], { type: "text/calendar;charset=utf-8" });
+      downloadBlob(blob, "kozuzem-emlekezteto.ics");
+    }
+
+    function exportJsonFile() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json;charset=utf-8" });
+      downloadBlob(blob, `kozuzem-mentes-${todayStr()}.json`);
+    }
+
+    function exportCsvFile() {
+      const meterMap = Object.fromEntries(state.meters.map((m) => [m.id, m]));
+      const computedMap = computeReadingsWithDelta();
+      const lines = ["Tipus;Datum;Ev;Honap;Egyseg;Megnevezes;Ertek;Valtozas;Befizetve;Megjegyzes"];
+
+      for (const r of state.readings) {
+        const m = meterMap[r.meterId] || { name: r.meterId, unit: "" };
+        const delta = computedMap[r.id]?.delta ?? "";
+        lines.push([
+          "Oraallas", r.date, yearFromDate(r.date), monthFromDate(r.date),
+          m.unit, m.name, r.value, delta === "" ? "" : Number(delta).toFixed(2), "", r.note || ""
+        ].map(csvEscape).join(";"));
+      }
+
+      for (const s of state.settlements) {
+        lines.push([
+          "Elszamolas", s.date, yearFromDate(s.date), monthFromDate(s.date),
+          s.apartment, "Fizetendo", s.amount, "", s.paid ? "Igen" : "Nem", s.note || ""
+        ].map(csvEscape).join(";"));
+      }
+
+      const blob = new Blob(["\uFEFF" + lines.join("\r\n")], { type: "text/csv;charset=utf-8" });
+      downloadBlob(blob, `kozuzem-export-${todayStr()}.csv`);
+    }
+
+    function csvEscape(v) {
+      const s = String(v ?? "");
+      return /[;"\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+    }
+
+    function downloadBlob(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    }
+
+    function escapeHtml(s) {
+      return String(s ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function escapeAttr(s) {
+      return escapeHtml(s).replace(/'/g, "&#39;");
+    }
+
+    function switchTab(tab) {
+      activeTab = tab;
+      document.querySelectorAll(".tab").forEach((b) => b.classList.toggle("active", b.dataset.tab === tab));
+      ["readings", "settlement", "meters", "settings"].forEach((t) => {
+        document.getElementById("view-" + t).style.display = t === tab ? "" : "none";
+      });
+      if (tab === "readings") renderReadingsView();
+      if (tab === "settlement") renderSettlementView();
+      if (tab === "meters") renderMetersView();
+      if (tab === "settings") renderSettingsView();
+    }
+
+    document.querySelectorAll(".tab").forEach((b) =>
+      b.addEventListener("click", () => switchTab(b.dataset.tab))
+    );
+    document.getElementById("btnExportJson").addEventListener("click", exportJsonFile);
+    document.getElementById("btnExportCsv").addEventListener("click", exportCsvFile);
+    document.getElementById("btnImportJson").addEventListener("click", () =>
+      document.getElementById("jsonFileInput").click()
+    );
+    document.getElementById("jsonFileInput").addEventListener("change", (ev) => {
+      const file = ev.target.files && ev.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(String(reader.result || "{}"));
+          if (!Array.isArray(parsed.readings) || !Array.isArray(parsed.settlements)) {
+            throw new Error("Hiányzó readings vagy settlements tömb.");
+          }
+          const def = defaultState();
+          state = {
+            meters: Array.isArray(parsed.meters) && parsed.meters.length ? parsed.meters : def.meters,
+            readings: parsed.readings,
+            settlements: parsed.settlements,
+            settings: { ...def.settings, ...(parsed.settings || {}) }
+          };
+          saveState();
+          switchTab(activeTab);
+          alert("JSON mentés betöltve.");
+        } catch (err) {
+          showError("JSON betöltési hiba: " + err.message);
+        }
+      };
+      reader.readAsText(file);
+      ev.target.value = "";
+    });
+
+    renderReminderBanner();
+    switchTab("readings");
+  </script>
+</body>
+</html>
