@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Közmű & Elszámolás</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --text: #18202c;
+      --muted: #5c6778;
+      --line: #dce3ec;
+      --accent: #1d63ed;
+      --accent-soft: #eaf1fe;
+      --ok: #157347;
+      --warn: #9a5b00;
+      --warn-bg: #fff7e6;
+      --danger: #b42318;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      background: var(--card);
+      border-bottom: 1px solid var(--line);
+      padding: 12px 14px;
+    }
+    .top-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      max-width: 1040px;
+      margin: 0 auto;
+    }
+    h1 { font-size: 18px; margin: 0; }
+    .sub { font-size: 12px; color: var(--muted); }
+    .actions { display: flex; flex-wrap: wrap; gap: 6px; }
+    button {
+      border: 1px solid var(--line);
+      background: var(--card);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 8px 11px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button.primary {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+    button.danger { color: var(--danger); border-color: #f3c6c2; }
+    button.active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+    .tabs {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      max-width: 1040px;
+      margin: 10px auto 0;
+      padding-bottom: 2px;
+    }
+    main {
+      max-width: 1040px;
+      margin: 14px auto 48px;
+      padding: 0 14px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 10px;
+    }
+    label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+    input, select {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      font-size: 14px;
+      background: #fff;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    th, td {
+      border-bottom: 1px solid var(--line);
+      padding: 8px 6px;
+      text-align: left;
+      vertical-align: middle;
+    }
+    th { color: var(--muted); font-size: 12px; }
+    details {
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 8px 12px;
+      margin-bottom: 8px;
+      background: #fafbfd;
+    }
+    summary { font-weight: 700; cursor: pointer; }
+    .notice {
+      background: var(--warn-bg);
+      color: var(--warn);
+      border: 1px solid #f5d38a;
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 13px;
+      margin-bottom: 12px;
+    }
+    .row-actions { display: flex; gap: 6px; }
+    .muted { color: var(--muted); font-size: 12px; }
+    .ok { color: var(--ok); font-weight: 700; }
+    .due { color: var(--danger); font-weight: 700; }
+    @media (max-width: 640px) {
+      .table-wrap { overflow-x: auto; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="top-row">
+      <div>
+        <h1>Közmű & Elszámolás</h1>
+        <div class="sub">Főmérő + 3 lakás • 14 mérőóra • Automatikus fogyasztás</div>
+      </div>
+      <div class="actions">
+        <button id="btnExportTop" type="button">JSON export</button>
+        <button id="btnImportTop" type="button">JSON import</button>
+        <button id="btnNewReadingTop" class="primary" type="button">+ Új óraállás</button>
+      </div>
+    </div>
+    <nav class="tabs" aria-label="Nézetek">
+      <button class="tab active" data-tab="readings" type="button">Óraállások</button>
+      <button class="tab" data-tab="bulk" type="button">Havi tömeges rögzítés</button>
+      <button class="tab" data-tab="settlement" type="button">Elszámolás</button>
+      <button class="tab" data-tab="settings" type="button">Beállítások</button>
+    </nav>
+  </header>
+
+  <main>
+    <div id="storageBanner" class="notice" style="display:none;"></div>
+    <section id="view-readings" class="card"></section>
+    <section id="view-bulk" class="card" style="display:none;"></section>
+    <section id="view-settlement" class="card" style="display:none;"></section>
+    <section id="view-settings" class="card" style="display:none;"></section>
+  </main>
+
+  <input id="jsonFileInput" type="file" accept=".json,application/json" style="display:none;" />
+
+  <script>
+    const STORAGE_KEY = "kozuzem_app_v1";
+
+    const METERS = [
+      { id: "main_elec_n", unit: "Főmérő", name: "Villany N", type: "elec" },
+      { id: "main_elec_r", unit: "Főmérő", name: "Villany R", type: "elec" },
+      { id: "main_elec_night", unit: "Főmérő", name: "Éjszakai", type: "elec" },
+      { id: "main_water", unit: "Főmérő", name: "Víz", type: "water" },
+      { id: "main_gas", unit: "Főmérő", name: "Gáz", type: "gas" },
+      { id: "apt1_elec", unit: "1. lakás", name: "Villany", type: "elec" },
+      { id: "apt1_water", unit: "1. lakás", name: "Víz", type: "water" },
+      { id: "apt1_gas", unit: "1. lakás", name: "Gáz", type: "gas" },
+      { id: "apt2_elec", unit: "2. lakás", name: "Villany", type: "elec" },
+      { id: "apt2_water", unit: "2. lakás", name: "Víz", type: "water" },
+      { id: "apt2_gas", unit: "2. lakás", name: "Gáz", type: "gas" },
+      { id: "apt3_elec", unit: "3. lakás", name: "Villany", type: "elec" },
+      { id: "apt3_water", unit: "3. lakás", name: "Víz", type: "water" },
+      { id: "apt3_gas", unit: "3. lakás", name: "Gáz", type: "gas" }
+    ];
+
+    const UNITS = ["Főmérő", "1. lakás", "2. lakás", "3. lakás"];
+
+    function defaultState() {
+      const today = new Date().toISOString().slice(0, 10);
+      return {
+        settings: {
+          reminderDay: 25,
+          prices: { elec: 70, water: 900, gas: 220 }
+        },
+        readings: [],
+        payments: [],
+        draftDate: today
+      };
+    }
+
+    let state = loadState();
+    let activeTab = "readings";
+    let storageOk = true;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return defaultState();
+        const parsed = JSON.parse(raw);
+        return {
+          ...defaultState(),
+          ...parsed,
+          settings: { ...defaultState().settings, ...(parsed.settings || {}) },
+          readings: Array.isArray(parsed.readings) ? parsed.readings : [],
+          payments: Array.isArray(parsed.payments) ? parsed.payments : []
+        };
+      } catch (e) {
+        storageOk = false;
+        return defaultState();
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        storageOk = true;
+      } catch (e) {
+        storageOk = false;
+      }
+      renderBanner();
+    }
+
+    function renderBanner() {
+      const el = document.getElementById("storageBanner");
+      if (!storageOk) {
+        el.style.display = "block";
+        el.textContent = "A böngésző helyi tárhelye jelenleg nem írható. Használd a JSON export gombot a mentéshez.";
+      } else {
+        el.style.display = "none";
+      }
+    }
+
+    function exportJson() {
+      const payload = JSON.stringify(state, null, 2);
+      const blob = new Blob([payload], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      const stamp = new Date().toISOString().slice(0, 10);
+      a.href = url;
+      a.download = `kozuzem-mentes-${stamp}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    }
+
+    function triggerImport() {
+      document.getElementById("jsonFileInput").click();
+    }
+
+    document.getElementById("jsonFileInput").addEventListener("change", (ev) => {
+      const file = ev.target.files && ev.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const imported = JSON.parse(String(reader.result || "{}"));
+          if (!Array.isArray(imported.readings)) throw new Error("Érvénytelen fájl");
+          state = {
+            ...defaultState(),
+            ...imported,
+            settings: { ...defaultState().settings, ...(imported.settings || {}) },
+            readings: imported.readings,
+            payments: Array.isArray(imported.payments) ? imported.payments : []
+          };
+          saveState();
+          renderAll();
+          alert("JSON mentés sikeresen visszatöltve.");
+        } catch (err) {
+          alert("Nem sikerült beolvasni a JSON fájlt.");
+        }
+      };
+      reader.readAsText(file);
+      ev.target.value = "";
+    });
+
+    function computeReadings() {
+      const sorted = [...state.readings].sort((a, b) => a.date.localeCompare(b.date));
+      const lastByMeter = {};
+      return sorted.map((r) => {
+        const prev = lastByMeter[r.meterId];
+        const consumption = prev !== undefined ? Math.max(0, Number(r.value) - Number(prev)) : null;
+        lastByMeter[r.meterId] = Number(r.value);
+        return { ...r, prev, consumption };
+      });
+    }
+
+    function addOrEditReading(existingId = null) {
+      const existing = existingId ? state.readings.find((x) => x.id === existingId) : null;
+      const meterChoices = METERS.map((m, i) => `${i + 1}. ${m.unit} – ${m.name}`).join("\n");
+      const defaultIdx = existing ? METERS.findIndex((m) => m.id === existing.meterId) + 1 : 1;
+      const picked = prompt(`Válassz mérőórát (1–14):\n${meterChoices}`, String(defaultIdx));
+      if (!picked) return;
+      const meter = METERS[Number(picked) - 1];
+      if (!meter) return alert("Érvénytelen sorszám.");
+
+      const date = prompt("Dátum (ÉÉÉÉ-HH-NN):", existing
